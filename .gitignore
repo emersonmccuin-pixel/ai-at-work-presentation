@@ -1,0 +1,30 @@
+# Prep artifacts — stay on desktop machine only
+quotes.md
+slide-analysis.md
+projects-catalog.md
+customizations-catalog.md
+jira-sprint-planning.md
+How I work in Claude Code.md
+
+# Unused assets
+assets/*.csv
+assets/thumb-*.jpg
+
+# Project CLAUDE.md (not for the repo)
+CLAUDE.md
+
+# Other prep files
+Things to Add.md
+claude-code-project-workflow.md
+redacted
+
+# Screenshots
+*.png
+
+# Claude Code / Playwright local config
+.claude/
+.playwright-mcp/
+
+# System
+.DS_Store
+Thumbs.db

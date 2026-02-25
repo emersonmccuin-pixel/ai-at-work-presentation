@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code: Your Second Brain | AI @ Work Pittsburgh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --accent: #e07a5f;
+            --accent-soft: rgba(224, 122, 95, 0.15);
+            --border: #30363d;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .presentation { height: 100vh; width: 100vw; position: relative; }
+
+        .slide {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 80px 120px;
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .slide.active { opacity: 1; visibility: visible; }
+
+        .slide-number {
+            position: fixed; bottom: 40px; right: 60px;
+            font-size: 14px; color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 4.5rem; font-weight: 600;
+            line-height: 1.1; letter-spacing: -0.02em;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 3.2rem; font-weight: 600;
+            line-height: 1.2; letter-spacing: -0.02em;
+            margin-bottom: 2rem;
+        }
+
+        h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 2rem; font-weight: 600;
+            color: var(--accent); margin-bottom: 1rem;
+        }
+
+        p {
+            font-size: 1.5rem; line-height: 1.6;
+            color: var(--text-secondary); max-width: 800px;
+        }
+
+        .subtitle {
+            font-size: 1.25rem; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.15em;
+            margin-bottom: 2rem;
+        }
+
+        .highlight { color: var(--accent); }
+        .dim { color: var(--text-muted); }
+
+        /* Title slide */
+        .slide-title {
+            justify-content: flex-end; padding-bottom: 120px;
+            position: relative; overflow: hidden;
+        }
+        .slide-title h1 { font-size: 5rem; position: relative; z-index: 2; }
+        .slide-title p, .slide-title .subtitle { position: relative; z-index: 2; }
+        .slide-title .event-info {
+            margin-top: 3rem; font-size: 1.1rem;
+            color: var(--text-muted); position: relative; z-index: 2;
+        }
+        .slide-title .event-info span { margin-right: 2rem; }
+
+        /* Brain graphic */
+        .brain-graphic {
+            position: absolute; top: 50%; right: 100px;
+            transform: translateY(-50%);
+            width: 480px; height: 480px; z-index: 1; opacity: 0.7;
+        }
+        .brain-graphic video {
+            width: 100%; height: 100%; object-fit: contain;
+            mask-image: radial-gradient(ellipse 70% 70% at center, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 70%);
+            -webkit-mask-image: radial-gradient(ellipse 70% 70% at center, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 70%);
+        }
+
+        /* Section slides */
+        .slide-section { background: var(--bg-secondary); }
+        .slide-section h2 { font-size: 4rem; color: var(--accent); }
+
+        /* List styles */
+        .content-list { list-style: none; margin-top: 1rem; }
+        .content-list li {
+            font-size: 1.4rem; padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border); color: var(--text-secondary);
+        }
+        .content-list li:last-child { border-bottom: none; }
+        .content-list li strong { color: var(--text-primary); font-weight: 500; }
+
+        /* Quote style */
+        .quote {
+            font-family: 'Fraunces', serif;
+            font-size: 2.5rem; font-style: italic; line-height: 1.4;
+            color: var(--text-primary);
+            border-left: 4px solid var(--accent);
+            padding-left: 2rem; margin: 2rem 0; max-width: 900px;
+        }
+
+        /* Two column layout */
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; margin-top: 2rem; }
+        .col h4 { font-family: 'Fraunces', serif; font-size: 1.5rem; margin-bottom: 1rem; color: var(--accent); }
+        .col ul { list-style: none; }
+        .col ul li { font-size: 1.2rem; padding: 0.5rem 0; color: var(--text-secondary); }
+        .col ul li::before { content: '--'; margin-right: 0.75rem; color: var(--text-muted); }
+
+        /* Cards */
+        .card-grid { display: grid; gap: 1.5rem; margin-top: 2rem; }
+        .card-grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .card-grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .card {
+            padding: 1.25rem 1.5rem; background: var(--bg-secondary);
+            border: 1px solid var(--border); border-radius: 8px;
+        }
+        .card h4 {
+            font-family: 'Fraunces', serif; font-size: 1.1rem;
+            margin-bottom: 0.5rem; color: var(--accent);
+        }
+        .card p { font-size: 0.95rem; color: var(--text-muted); max-width: none; }
+
+        /* CTA slide */
+        .slide-cta { text-align: center; justify-content: center; align-items: center; }
+        .slide-cta h2 { margin-bottom: 3rem; }
+
+        /* Navigation */
+        .nav-hint {
+            position: fixed; bottom: 40px; left: 60px;
+            font-size: 13px; color: var(--text-muted);
+        }
+        .nav-hint kbd {
+            display: inline-block; padding: 2px 8px;
+            background: var(--bg-tertiary); border: 1px solid var(--border);
+            border-radius: 4px; font-family: inherit; margin: 0 2px;
+        }
+
+        /* Progress bar */
+        .progress {
+            position: fixed; top: 0; left: 0; height: 3px;
+            background: var(--accent); transition: width 0.3s ease;
+        }
+
+        /* Code block */
+        .code-block {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 8px; padding: 1.5rem 2rem; margin: 1.5rem 0;
+            max-width: 700px;
+        }
+        .code-block code { font-size: 1.2rem; color: var(--accent); }
+
+        /* Flow diagram */
+        .flow { display: flex; align-items: center; gap: 1.5rem; margin-top: 2rem; flex-wrap: wrap; }
+        .flow-step {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 8px; padding: 1.25rem 2rem;
+            text-align: center; flex: 1; min-width: 160px;
+        }
+        .flow-step .num { font-size: 2rem; color: var(--accent); font-weight: 600; display: block; margin-bottom: 0.5rem; }
+        .flow-step .label { font-size: 1.2rem; color: var(--text-primary); font-weight: 500; }
+        .flow-step .desc { font-size: 0.95rem; color: var(--text-muted); margin-top: 0.25rem; }
+        .flow-arrow { font-size: 2rem; color: var(--text-muted); }
+
+        /* Terminal window */
+        .terminal {
+            background: #1a1b26; border: 1px solid var(--border);
+            border-radius: 10px; margin-top: 1.5rem; max-width: 650px;
+            overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .terminal-bar {
+            background: #2a2b3d; padding: 10px 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .terminal-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+        }
+        .terminal-dot.red { background: #ff5f56; }
+        .terminal-dot.yellow { background: #ffbd2e; }
+        .terminal-dot.green { background: #27c93f; }
+        .terminal-title {
+            flex: 1; text-align: center; font-size: 0.75rem;
+            color: var(--text-muted); font-family: 'DM Sans', sans-serif;
+            margin-right: 52px;
+        }
+        .terminal-body {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 1rem; line-height: 1.7; color: #a9b1d6;
+            padding: 1.25rem 1.5rem; white-space: pre;
+        }
+        .terminal-body .folder { color: #7aa2f7; font-weight: 600; }
+        .terminal-body .file { color: #565f89; }
+        .terminal-body .tree { color: #3b3f52; }
+    </style>
+</head>
+<body>
+    <div class="progress" id="progress"></div>
+
+    <div class="presentation">
+
+        <!-- ============================================ -->
+        <!-- ACT 1: FOUNDATIONS (20 min) — Slides 1-10    -->
+        <!-- ============================================ -->
+
+        <!-- Slide 1: Title -->
+        <section class="slide slide-title active" data-slide="1">
+            <img src="assets/Wide white.svg" alt="AI @ Work" style="height: 48px; position: absolute; top: 60px; left: 120px; opacity: 0.85; z-index: 2;">
+            <h1>Claude Code:<br><span class="highlight">Your Second Brain</span></h1>
+            <p>A place to dump information, organize it, and use it to think and build.</p>
+            <div class="event-info">
+                <span>February 25, 2026</span>
+                <span>Emerson</span>
+            </div>
+            <div class="brain-graphic">
+                <video autoplay loop muted playsinline>
+                    <source src="assets/Visualizing_Information_as_Connected_Brain_Files.mp4" type="video/mp4">
+                </video>
+            </div>
+        </section>
+
+        <!-- Slide 2: Audience Poll -->
+        <section class="slide" data-slide="2">
+            <p class="subtitle">Quick Poll</p>
+            <h2>Where are you with AI?</h2>
+            <div style="display: flex; gap: 1.5rem; margin-top: 2rem; flex-wrap: wrap;">
+                <div class="card" style="flex: 1; min-width: 200px;">
+                    <div style="font-size: 2rem; color: var(--accent); margin-bottom: 0.5rem;">1</div>
+                    <div style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">Curious</div>
+                    <p>Haven't really used AI yet. Here to see what the fuss is about.</p>
+                </div>
+                <div class="card" style="flex: 1; min-width: 200px;">
+                    <div style="font-size: 2rem; color: var(--accent); margin-bottom: 0.5rem;">2</div>
+                    <div style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">Chatting</div>
+                    <p>ChatGPT for questions, emails, brainstorming. One-off conversations.</p>
+                </div>
+                <div class="card" style="flex: 1; min-width: 200px;">
+                    <div style="font-size: 2rem; color: var(--accent); margin-bottom: 0.5rem;">3</div>
+                    <div style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">Integrated</div>
+                    <p>AI is part of my daily workflow. Documents, analysis, planning.</p>
+                </div>
+                <div class="card" style="flex: 1; min-width: 200px;">
+                    <div style="font-size: 2rem; color: var(--accent); margin-bottom: 0.5rem;">4</div>
+                    <div style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">Building</div>
+                    <p>Creating tools, automations, maybe even code with AI.</p>
+                </div>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.1rem; color: var(--text-muted);">Raise your hand. No wrong answers — just getting a sense of the room.</p>
+        </section>
+
+        <!-- Slide 3: The Investment -->
+        <section class="slide" data-slide="3">
+            <p class="subtitle">Before We Start</p>
+            <h2>Two <span class="highlight">investments.</span></h2>
+            <div class="two-col" style="margin-top: 1.5rem; gap: 3rem;">
+                <div class="col">
+                    <h4>Money</h4>
+                    <div style="display: flex; gap: 2rem; margin-top: 1rem; margin-bottom: 1.5rem;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.25rem;">Netflix Premium</div>
+                            <div style="font-size: 1.8rem;">$22.99<span style="font-size: 0.9rem; color: var(--text-muted);">/mo</span></div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.25rem;">Claude Pro</div>
+                            <div style="font-size: 1.8rem;"><span class="highlight">$20</span><span style="font-size: 0.9rem; color: var(--text-muted);">/mo</span></div>
+                        </div>
+                    </div>
+                    <p style="font-size: 1.05rem; color: var(--text-secondary);">I pay for the higher tier. It may be the single most impactful monetary investment I've made into myself.</p>
+                </div>
+                <div class="col">
+                    <h4>Learning</h4>
+                    <p style="font-size: 1.05rem; color: var(--text-secondary); margin-top: 1rem;">New tools. New concepts. New ways of working. There's a hump.</p>
+                    <p style="font-size: 1.05rem; color: var(--text-secondary); margin-top: 1rem;">But once you're over it, this tool can make everything you do easier to manage.</p>
+                </div>
+            </div>
+            <p style="margin-top: 2.5rem; font-size: 1.2rem;">Both are worth it. <span class="highlight">Let me show you why.</span></p>
+        </section>
+
+        <!-- Slide 4: What You'll Need to Learn -->
+        <section class="slide" data-slide="4">
+            <p class="subtitle">The Investment</p>
+            <h2>Five things. <span class="highlight">All simple.</span></h2>
+            <p style="margin-bottom: 1.5rem;">Here's what you'll pick up today — and none of it is hard on its own.</p>
+            <ul class="content-list" style="max-width: 800px;">
+                <li><strong>VS Code</strong> — A free text editor. If you can use a web browser, you can use this.</li>
+                <li><strong>Claude Code</strong> — An extension inside VS Code. This is the AI — where you talk to Claude.</li>
+                <li><strong>Markdown</strong> — Text with simple formatting. # for headings, - for lists. That's most of it.</li>
+                <li><strong>CLAUDE.md</strong> — A file that tells Claude about you and your project. Write once, it remembers forever.</li>
+                <li><strong>Skills</strong> — Reusable tools you build by describing what you want. Your first one is today.</li>
+            </ul>
+            <p style="margin-top: 1.5rem; font-size: 1.1rem; color: var(--text-muted);">Each one is simple. The hump is learning them together for the first time.</p>
+        </section>
+
+        <!-- Slide 5: The Reframe -->
+        <section class="slide slide-section" data-slide="5">
+            <p class="subtitle">Let's Clear Something Up</p>
+            <h2>Don't let the word <span style="color: var(--text-muted);">"Code"</span><br>scare you.</h2>
+            <p style="font-size: 1.4rem; margin-top: 2rem; max-width: 800px;">It's the least important word in the name.<br>This is a <span class="highlight">thinking and building tool</span> that can also code.</p>
+            <p style="font-size: 1.1rem; margin-top: 2rem; color: var(--text-muted);">And it's not just Claude — OpenAI has Codex, Google has Gemini CLI and Code Assist.<br>They all work the same way. What you learn here applies everywhere.</p>
+        </section>
+
+
+        <!-- Slide 6: The File System -->
+        <section class="slide" data-slide="6">
+            <p class="subtitle">Foundations</p>
+            <h2>Claude works with <span class="highlight">files.</span></h2>
+            <p style="margin-bottom: 1.5rem;">When you open a folder in VS Code, that becomes Claude's workspace — the "working directory." Claude reads, creates, and edits real files that live on your computer.</p>
+            <div class="card-grid card-grid-3" style="margin-top: 1.5rem;">
+                <div class="card">
+                    <h4>It reads your files</h4>
+                    <p>"Look at my notes and summarize the key points"</p>
+                </div>
+                <div class="card">
+                    <h4>It creates new files</h4>
+                    <p>"Organize this into a folder structure"</p>
+                </div>
+                <div class="card">
+                    <h4>It edits existing files</h4>
+                    <p>"Update my budget with this month's numbers"</p>
+                </div>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.1rem; color: var(--text-muted);">This is the big difference from ChatGPT. Your work lives in files that persist — not a chat that disappears.</p>
+        </section>
+
+
+        <!-- Slide 7: What Can You Use It For -->
+        <section class="slide" data-slide="7">
+            <p class="subtitle">Foundations</p>
+            <h2>What can you <span class="highlight">use it for?</span></h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; max-width: 900px;">
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Writing</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Budgeting</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Planning a vacation</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Journaling</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Organizing your downloads</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Drafting emails</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Managing your calendar</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Meeting prep</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Meal planning</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Career planning</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Home inventory</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Project management</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Research</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--text-secondary);">Presentations</span>
+                <span class="card" style="padding: 0.6rem 1.2rem; font-size: 1.15rem; color: var(--accent); border-color: var(--accent);">Building a SaaS app</span>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.2rem;">Everything from a grocery list to a full application.<br><span class="highlight">And everything in between.</span></p>
+        </section>
+
+        <!-- Slide 8: CLAUDE.md — Your Project's Memory -->
+        <section class="slide" data-slide="8">
+            <p class="subtitle">Foundations</p>
+            <h2>CLAUDE.md: your project's <span class="highlight">memory.</span></h2>
+            <p style="margin-bottom: 1rem;">Every project gets a CLAUDE.md file — and each one looks completely different.</p>
+            <div class="card-grid card-grid-3" style="margin-top: 1rem;">
+                <div class="card">
+                    <h4>Vacation Planner</h4>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace; line-height: 1.7; margin-top: 0.5rem;">
+                        Trip to Japan, April 2026<br>
+                        Budget: $5,000<br>
+                        Must-see: Kyoto, Tokyo<br>
+                        I don't eat seafood
+                    </div>
+                </div>
+                <div class="card">
+                    <h4>Weekly Journal</h4>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace; line-height: 1.7; margin-top: 0.5rem;">
+                        Tone: reflective, honest<br>
+                        Prompt me with questions<br>
+                        One entry per week<br>
+                        Never delete old entries
+                    </div>
+                </div>
+                <div class="card">
+                    <h4>Budget Tracker</h4>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace; line-height: 1.7; margin-top: 0.5rem;">
+                        Income: $4,200/mo<br>
+                        Categories: rent, food,<br>
+                        transport, savings<br>
+                        Flag anything over budget
+                    </div>
+                </div>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.15rem; color: var(--text-primary);">And here's the trick: <span class="highlight">have Claude help you write them.</span></p>
+            <p style="margin-top: 0.5rem; font-size: 1.05rem; color: var(--text-muted);">"Help me write a CLAUDE.md for this project" works perfectly.</p>
+        </section>
+
+        <!-- Slide 9: Pro Tips -->
+        <section class="slide" data-slide="9">
+            <p class="subtitle">Foundations</p>
+            <h2>Pro tips.</h2>
+            <ul class="content-list" style="max-width: 850px;">
+                <li><strong>Don't know how to do something?</strong> Ask Claude. In Claude Code, in VS Code, about any platform — it knows how to help.</li>
+                <li><strong>Keep repeating yourself?</strong> That's a sign to put it in your global CLAUDE.md. Say: <span style="color: var(--accent);">"Please always explain things in plain English — and add this to my global CLAUDE.md so you don't forget."</span></li>
+                <li><strong>Want Claude to write your CLAUDE.md?</strong> Just ask. <span style="color: var(--accent);">"Help me set up a CLAUDE.md for a meal planning project"</span> — Claude will draft one and you adjust.</li>
+            </ul>
+        </section>
+
+        <!-- Slide 10: Directory Structure -->
+        <section class="slide" data-slide="10">
+            <p class="subtitle">Foundations</p>
+            <h2>Organize your <span class="highlight">workspace.</span></h2>
+            <p style="margin-bottom: 0.5rem;">Here's how I organize mine. Not prescriptive — just a starting point.</p>
+            <div class="terminal" style="max-width: 750px;">
+                <div class="terminal-bar">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span class="terminal-title">My Projects</span>
+                </div>
+                <div class="terminal-body"><span class="folder">My Projects/</span>
+<span class="tree">|</span>
+<span class="tree">+--</span> <span class="folder">Work/</span>
+<span class="tree">|   +--</span> <span class="file">Meeting Notes Organizer/</span>
+<span class="tree">|   +--</span> <span class="file">Weekly Status Reports/</span>
+<span class="tree">|   +--</span> <span class="file">Onboarding Guide/</span>
+<span class="tree">|   +--</span> <span class="file">Competitive Research/</span>
+<span class="tree">|</span>
+<span class="tree">+--</span> <span class="folder">Life/</span>
+<span class="tree">|   +--</span> <span class="file">Finances/</span>
+<span class="tree">|   +--</span> <span class="file">Trip Planning - Japan 2026/</span>
+<span class="tree">|   +--</span> <span class="file">Meal Prep/</span>
+<span class="tree">|   +--</span> <span class="file">Home Renovation/</span>
+<span class="tree">|</span>
+<span class="tree">+--</span> <span class="folder">Clients/</span>
+<span class="tree">    +--</span> <span class="file">Acme Corp Proposal/</span>
+<span class="tree">    +--</span> <span class="file">Smith Co. Invoice Tracker/</span>
+<span class="tree">    +--</span> <span class="file">Quarterly Reviews/</span></div>
+            </div>
+            <p style="margin-top: 1.5rem; font-size: 1.1rem; color: var(--text-muted);">Domains at the top. Projects underneath. Each project gets its own CLAUDE.md.</p>
+        </section>
+
+        <!-- ============================================ -->
+        <!-- ACT 2: DEMO (15 min) — Slides 11-13         -->
+        <!-- ============================================ -->
+
+        <!-- Slide 11: Live Tour -->
+        <section class="slide slide-section" data-slide="11">
+            <p class="subtitle">Live Demo</p>
+            <h2>Let me show you<br><span class="highlight">my second brain.</span></h2>
+            <p style="font-size: 1.4rem; margin-top: 1.5rem;">Real folders. Real files. Real CLAUDE.md files — global and project.<br>This is what it looks like when it's working.</p>
+            <p style="font-size: 1.1rem; margin-top: 2rem; color: var(--text-muted);">[Switch to VS Code]</p>
+        </section>
+
+        <!-- Slide 12: Project Management with WCP -->
+        <section class="slide" data-slide="12">
+            <p class="subtitle">Live Demo</p>
+            <h2>Project tracking that <span class="highlight">works for your brain.</span></h2>
+            <p style="margin-bottom: 1.5rem;">I use something called <span class="highlight">WCP</span> — Work Context Protocol. It's a project tracker that lives inside my workspace.</p>
+            <div class="card-grid card-grid-3" style="margin-top: 1rem; max-width: 900px;">
+                <div class="card">
+                    <h4>It writes itself</h4>
+                    <p>As I work, Claude logs decisions, progress, and what's next. I don't update a tracker — it updates as a side effect of working.</p>
+                </div>
+                <div class="card">
+                    <h4>Picks up where I left off</h4>
+                    <p>I just say "where are we?" and Claude pulls up everything — status, activity log, what's next. No re-explaining.</p>
+                </div>
+                <div class="card">
+                    <h4>Adapts to how you think</h4>
+                    <p>Traditional platforms force you into someone else's structure. This tracks work in natural language, organized how you actually think.</p>
+                </div>
+            </div>
+            <p style="margin-top: 1.5rem; font-size: 1.1rem;">Your work items are just markdown files. You own them. Claude manages them.</p>
+            <p style="margin-top: 0.5rem; font-size: 1rem;"><span style="color: #7aa2f7; text-decoration: underline;">workcontextprotocol.io</span></p>
+        </section>
+
+        <!-- Slide 13: Thinking Partner Demo -->
+        <section class="slide" data-slide="13">
+            <p class="subtitle">Live Demo</p>
+            <h2>Claude as a <span class="highlight">thinking partner.</span></h2>
+            <p style="margin-bottom: 1.5rem;">It doesn't just store information — it helps you <em>think</em> with it.</p>
+            <p style="font-size: 1.3rem; margin-top: 1rem;">I built a skill that interviews me about ideas before I start building. It asks better questions than most humans.</p>
+            <p style="font-size: 1.5rem; margin-top: 2.5rem; color: var(--text-primary); font-weight: 500;">What's something you've been trying to figure out?</p>
+            <p style="font-size: 1.1rem; margin-top: 1rem; color: var(--text-muted);">Give me a topic. Let's run it live.</p>
+        </section>
+
+        <!-- ============================================ -->
+        <!-- ACT 3: WORKSHOP (30 min) — Slides 14-18     -->
+        <!-- ============================================ -->
+
+        <!-- Slide 14: Workshop Intro -->
+        <section class="slide slide-section" data-slide="14">
+            <p class="subtitle">Hands On</p>
+            <h2>Let's build<br><span class="highlight">yours.</span></h2>
+            <p style="font-size: 1.4rem; margin-top: 2rem;">You're going to leave here with your own second brain and a tool that helps you think.</p>
+        </section>
+
+        <!-- Slide 15: Pre-check + Break -->
+        <section class="slide" data-slide="15">
+            <p class="subtitle">Workshop</p>
+            <h2>Quick check — then <span class="highlight">a break.</span></h2>
+            <ul class="content-list" style="max-width: 700px;">
+                <li><strong>VS Code installed?</strong> It's a free download — just a text editor</li>
+                <li><strong>Claude Code extension?</strong> Search "Claude Code" in the extensions panel</li>
+                <li><strong>Anthropic account?</strong> You'll sign in on first use</li>
+            </ul>
+            <p style="margin-top: 2rem; font-size: 1.2rem;">Let's take <span class="highlight">10 minutes.</span> Grab a drink, stretch.</p>
+            <p style="margin-top: 0.5rem; font-size: 1.1rem; color: var(--text-muted);">Missing any of the above? Come find me during the break — I'll help you get set up.</p>
+        </section>
+
+        <!-- Slide 16: Create Your CLAUDE.md -->
+        <section class="slide" data-slide="16">
+            <p class="subtitle">Workshop Step 1</p>
+            <h2>Create Your CLAUDE.md</h2>
+            <p style="margin-bottom: 1.5rem;">Open VS Code. Create a new folder — that's your workspace. Then create a file called <span class="highlight">CLAUDE.md</span>.</p>
+            <div class="code-block" style="max-width: 800px; font-size: 1rem; line-height: 1.6;">
+                <code style="color: var(--text-muted);"># CLAUDE.md</code><br><br>
+                <code style="color: var(--text-secondary);">## About Me</code><br>
+                <code style="color: var(--text-muted);">I work in [your role]. I'm not a developer.</code><br><br>
+                <code style="color: var(--text-secondary);">## What I Need Help With</code><br>
+                <code style="color: var(--text-muted);">- Organizing my notes and ideas</code><br>
+                <code style="color: var(--text-muted);">- Thinking through decisions</code><br><br>
+                <code style="color: var(--text-secondary);">## Preferences</code><br>
+                <code style="color: var(--text-muted);">- Keep explanations simple</code><br>
+                <code style="color: var(--text-muted);">- Ask before doing anything complex</code>
+            </div>
+            <p style="margin-top: 1rem; font-size: 1.1rem; color: var(--text-muted);">Fill in what feels right. Save it. Claude reads this file every time you start a conversation.</p>
+        </section>
+
+        <!-- Slide 17: Install the Interview Skill -->
+        <section class="slide" data-slide="17">
+            <p class="subtitle">Workshop Step 2</p>
+            <h2>Install the <span class="highlight">Interview Skill</span></h2>
+            <p style="margin-bottom: 1.5rem;">I built a skill that helps you think through any idea before you start. Let's install it.</p>
+            <div class="card" style="max-width: 700px; margin-top: 1rem; padding: 1.5rem 2rem;">
+                <h4 style="font-size: 1.3rem;">Interviewer Skill</h4>
+                <p style="font-size: 1.1rem; color: var(--text-secondary); margin-top: 0.5rem;">github.com/emersonmccuin-pixel/interviewer-skill</p>
+                <p style="margin-top: 1rem;">Download the skill file and drop it into your workspace. Claude picks it up automatically.</p>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.2rem;">The first thing you install is a tool that helps you figure out <span class="highlight">what to build next.</span></p>
+        </section>
+
+        <!-- Slide 18: Use It -->
+        <section class="slide" data-slide="18">
+            <p class="subtitle">Workshop Step 3</p>
+            <h2>Now Use It</h2>
+            <p style="margin-bottom: 1.5rem;">Test your new skill on something real.</p>
+            <div class="code-block" style="max-width: 800px;">
+                <code style="color: var(--text-primary); font-size: 1.1rem;">"Interview me about [something you've been thinking about]."</code>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.2rem;">You have a workspace, a CLAUDE.md, and a thinking tool. It's all yours to keep and improve.</p>
+            <p style="margin-top: 1rem; font-size: 1.1rem; color: var(--text-muted);">Use -> improve -> repeat.</p>
+        </section>
+
+        <!-- ============================================ -->
+        <!-- ACT 4: SKILL IDEAS (5 min) — Slide 19       -->
+        <!-- ============================================ -->
+
+        <!-- Slide 19: Skill Ideas -->
+        <section class="slide" data-slide="19">
+            <p class="subtitle">What Else Can You Build?</p>
+            <h2>Skill ideas.</h2>
+            <p style="margin-bottom: 1rem;">You just installed an interviewer. Here's what else you can make with the same approach:</p>
+            <div class="card-grid card-grid-3" style="margin-top: 1rem;">
+                <div class="card">
+                    <h4>Email Drafter</h4>
+                    <p>"Draft a response to this email in my tone"</p>
+                </div>
+                <div class="card">
+                    <h4>Meeting Prep</h4>
+                    <p>"Here's the agenda — help me prepare talking points"</p>
+                </div>
+                <div class="card">
+                    <h4>Decision Matrix</h4>
+                    <p>"Walk me through this decision with pros, cons, and risks"</p>
+                </div>
+                <div class="card">
+                    <h4>Weekly Review</h4>
+                    <p>"Ask me what went well, what didn't, and what's next"</p>
+                </div>
+                <div class="card">
+                    <h4>Brainstorm Partner</h4>
+                    <p>"Help me generate 20 ideas for X, then narrow to the best 3"</p>
+                </div>
+                <div class="card">
+                    <h4>Explain Like I'm 5</h4>
+                    <p>"Take this technical doc and make it understandable"</p>
+                </div>
+            </div>
+            <p style="margin-top: 1.5rem; font-size: 1.1rem; color: var(--text-muted);">Same pattern: tell Claude what you want, it builds the skill, you use and improve it.</p>
+        </section>
+
+        <!-- ============================================ -->
+        <!-- ACT 5: ADVANCED (10 min) — Slides 20-22     -->
+        <!-- ============================================ -->
+
+        <!-- Slide 20: Advanced Section Intro -->
+        <section class="slide slide-section" data-slide="20">
+            <p class="subtitle">Advanced Claude Code</p>
+            <h2>Once you have the basics,<br><span class="highlight">there's no ceiling.</span></h2>
+            <p style="font-size: 1.4rem; margin-top: 1.5rem;">You don't need any of this today. But when you're ready, it's there.</p>
+        </section>
+
+        <!-- Slide 21: The Building Blocks -->
+        <section class="slide" data-slide="21">
+            <p class="subtitle">Advanced Claude Code</p>
+            <h2>The building blocks.</h2>
+            <div class="card-grid card-grid-3" style="margin-top: 1rem;">
+                <div class="card">
+                    <h4>Plugins</h4>
+                    <p>Pre-built add-ons. Browse the web, connect to GitHub, automate browsers — install and go.</p>
+                </div>
+                <div class="card">
+                    <h4>Hooks</h4>
+                    <p>Guardrails that run automatically. Prevent mistakes before they happen. Like spell-check for your workflow.</p>
+                </div>
+                <div class="card">
+                    <h4>MCP Servers</h4>
+                    <p>Connect Claude to your real tools — Slack, Gmail, Calendar, Jira, databases. It reads and acts on live data.</p>
+                </div>
+                <div class="card">
+                    <h4>Agents</h4>
+                    <p>Specialized sub-agents for specific tasks. Research, analysis, planning — running in parallel while you work.</p>
+                </div>
+                <div class="card">
+                    <h4>Automation</h4>
+                    <p>Workflows that run themselves. Sprint planning, report generation, data processing — set it up once.</p>
+                </div>
+                <div class="card">
+                    <h4>Building Applications</h4>
+                    <p>If you want to go there. Apps, tools, websites — Claude writes the code, you guide the vision.</p>
+                </div>
+            </div>
+            <p style="margin-top: 1.5rem; font-size: 1.1rem; color: var(--text-muted);">Start with skills. Add plugins when you're curious. The rest comes naturally.</p>
+        </section>
+
+        <!-- Slide 22: Council of Leaders -->
+        <section class="slide" data-slide="22">
+            <p class="subtitle">Example: Where This Goes</p>
+            <h2>My Council of Leaders</h2>
+            <p style="margin-bottom: 1.5rem;">Here's what a second brain looks like after months of feeding it.</p>
+            <ul class="content-list" style="max-width: 800px;">
+                <li><strong>I grab messages from my CEO, CFO, CTO</strong> — Slack, emails, meeting notes</li>
+                <li><strong>I dump them into Claude:</strong> "Update my CTO profile with this"</li>
+                <li><strong>Claude maintains living profiles</strong> — priorities, communication style, concerns</li>
+                <li><strong>Then I use them:</strong> "Act as my CTO and critique this proposal"</li>
+            </ul>
+            <p style="margin-top: 2rem; font-size: 1.2rem;">A living system that gets smarter every time I feed it. <span class="highlight">Try doing that in ChatGPT.</span></p>
+        </section>
+
+        <!-- ============================================ -->
+        <!-- ACT 6: CLOSE (10 min) — Slides 23-27        -->
+        <!-- ============================================ -->
+
+        <!-- Slide 23: Bonus -->
+        <section class="slide" data-slide="23">
+            <p class="subtitle">Bonus: For the Adventurous</p>
+            <h2>Want to <span class="highlight">build something?</span></h2>
+            <p style="margin-bottom: 1.5rem;">The interview skill you just built figures out <em>what</em> to build. I made a companion workflow that handles <em>how</em> to build it.</p>
+            <div class="card" style="max-width: 700px; margin-top: 1rem; padding: 1.5rem 2rem;">
+                <h4 style="font-size: 1.3rem;">Claude Code Starter Kit</h4>
+                <p style="font-size: 1.1rem; color: var(--text-secondary); margin-top: 0.5rem;">github.com/emersonmccuin-pixel/claude-code-starter-kit</p>
+                <p style="margin-top: 1rem;">Interview skill + structured project workflow. Drop it into any project folder and Claude walks you through the entire build process — planning, phasing, building, tracking.</p>
+            </div>
+            <p style="margin-top: 2rem; font-size: 1.1rem; color: var(--text-muted);">Zero to building your first project in under an hour. Free and public — share it.</p>
+        </section>
+
+        <!-- Slide 24: Real Talk -->
+        <section class="slide" data-slide="24">
+            <p class="subtitle">Real Talk</p>
+            <h2>It won't always be <span class="highlight">smooth.</span></h2>
+            <p style="margin-bottom: 1.5rem;">Any new tool has a learning curve. This one's no different.</p>
+            <ul class="content-list" style="max-width: 800px;">
+                <li><strong>You'll hit technical snags.</strong> Setup quirks, confusing errors, things that don't work the first time.</li>
+                <li><strong>Claude won't always get it right.</strong> You'll need to rephrase, redirect, and sometimes start over.</li>
+                <li><strong>It takes practice.</strong> The first project is the hardest. The tenth is second nature.</li>
+            </ul>
+            <p style="margin-top: 2rem; font-size: 1.3rem;">My hope is that after today, you see how powerful this can be —<br>and that it's <span class="highlight">worth the investment.</span></p>
+        </section>
+
+        <!-- Slide 25: Blank Canvas -->
+        <section class="slide slide-section" data-slide="25">
+            <p class="subtitle">The Takeaway</p>
+            <h2>This is your<br><span class="highlight">blank canvas.</span></h2>
+            <p style="font-size: 1.4rem; margin-top: 1.5rem;">You built a second brain today. You built a thinking tool.<br>Now build what works for <em>you</em>.</p>
+            <p style="font-size: 1.2rem; margin-top: 2rem; color: var(--text-muted);">The gap between "I have an idea" and "I have a thing" just collapsed.</p>
+        </section>
+
+        <!-- Slide 26: Appendix — Project Ideas -->
+        <section class="slide" data-slide="26">
+            <p class="subtitle">Appendix</p>
+            <h2>Project ideas.</h2>
+            <div class="two-col" style="margin-top: 1rem; gap: 3rem;">
+                <div class="col">
+                    <h4>Work</h4>
+                    <ul>
+                        <li>Meeting notes organizer</li>
+                        <li>Weekly status report generator</li>
+                        <li>Email draft assistant</li>
+                        <li>Client project tracker</li>
+                        <li>Onboarding guide for new hires</li>
+                        <li>Competitive analysis template</li>
+                        <li>Knowledge base</li>
+                    </ul>
+                </div>
+                <div class="col">
+                    <h4>Personal</h4>
+                    <ul>
+                        <li>Budget / expense tracker</li>
+                        <li>Meal planner + grocery list</li>
+                        <li>Vacation itinerary builder</li>
+                        <li>Journal / diary system</li>
+                        <li>Gift idea organizer</li>
+                        <li>Home inventory</li>
+                        <li>Reading list tracker</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="margin-top: 1.5rem; font-size: 1.1rem; color: var(--text-muted);">Start small. One project. One folder. See what happens.</p>
+        </section>
+
+        <!-- Slide 27: Q&A -->
+        <section class="slide slide-cta" data-slide="27">
+            <h2>Questions?</h2>
+            <p style="text-align: center; margin-top: 2rem; color: var(--text-muted);">Let's discuss.</p>
+        </section>
+
+    </div>
+
+    <div class="nav-hint">
+        <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>Space</kbd> to navigate
+    </div>
+    <div class="slide-number">
+        <span id="currentSlide">1</span> / <span id="totalSlides">27</span>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        let currentSlide = 1;
+
+        document.getElementById('totalSlides').textContent = totalSlides;
+
+        function showSlide(n) {
+            if (n < 1) n = 1;
+            if (n > totalSlides) n = totalSlides;
+            currentSlide = n;
+            slides.forEach(slide => slide.classList.remove('active'));
+            document.querySelector(`[data-slide="${n}"]`).classList.add('active');
+            document.getElementById('currentSlide').textContent = n;
+            document.getElementById('progress').style.width = `${(n / totalSlides) * 100}%`;
+        }
+
+        function nextSlide() { showSlide(currentSlide + 1); }
+        function prevSlide() { showSlide(currentSlide - 1); }
+
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowRight': case ' ': case 'Enter':
+                    e.preventDefault(); nextSlide(); break;
+                case 'ArrowLeft': case 'Backspace':
+                    e.preventDefault(); prevSlide(); break;
+                case 'Home':
+                    e.preventDefault(); showSlide(1); break;
+                case 'End':
+                    e.preventDefault(); showSlide(totalSlides); break;
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (e.clientX > window.innerWidth / 2) nextSlide();
+            else prevSlide();
+        });
+
+        let touchStartX = 0;
+        document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+        document.addEventListener('touchend', (e) => {
+            const diff = touchStartX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 50) { diff > 0 ? nextSlide() : prevSlide(); }
+        });
+    </script>
+</body>
+</html>
